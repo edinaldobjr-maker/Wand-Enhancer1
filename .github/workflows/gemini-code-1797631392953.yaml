@@ -1,15 +1,12 @@
+name: Release
+
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versão da release (ex.: v1.2.0 ou v1.2.0-rc.1)"
+        description: "Versão da release (ex.: 2.2.1.0 ou 2.2.1.0-rc.1)"
         required: true
         type: string
-      create_tag:
-        description: "Criar/atualizar a tag na release se ainda não existir"
-        required: false
-        type: boolean
-        default: true
   push:
     tags:
       - '*'
@@ -19,7 +16,10 @@ permissions:
 
 jobs:
   release:
+    # Descomente a linha abaixo se quiser impedir releases acidentais em forks:
+    # if: github.repository == 'k1tbyte/Wand-Enhancer'
     runs-on: windows-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -43,12 +43,13 @@ jobs:
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "is_prerelease=$($isPrerelease.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
-      - name: Setup pnpm e Node.js
+      - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
           version: 10.17.0
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: 'pnpm'
@@ -60,7 +61,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           ./scripts/validate-release-metadata.ps1 -Version $env:RELEASE_VERSION
-          ./scripts/get-changelog-section.ps1 -Version $env:RELEASE_VERSION -OutFile release-notes.md
+          ./scripts/get-changelog-section.ps1 -Version $env:RELEASE_VERSION | Out-File -FilePath release-notes.md -Encoding utf8
 
       - name: Compilar em Release
         shell: pwsh
